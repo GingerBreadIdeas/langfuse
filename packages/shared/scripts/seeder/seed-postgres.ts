@@ -349,44 +349,59 @@ async function main() {
 
     await createDashboardsAndWidgets([project1, project2]);
 
-    await prisma.llmSchema.createMany({
-      data: [
-        {
+    await prisma.llmSchema.upsert({
+      where: {
+        projectId_name: {
           projectId: project1.id,
           name: "get_weather",
-          description: "Fetches weather in Celsius for a given location",
-          schema: {
-            type: "object",
-            properties: {
-              location: {
-                type: "string",
-                description: "The city and state, e.g. San Francisco, CA",
-              },
-              unit: {
-                type: "string",
-                enum: ["celsius", "fahrenheit"],
-              },
-            },
-            required: ["location", "unit"],
-          },
         },
-        {
+      },
+      create: {
+        projectId: project1.id,
+        name: "get_weather",
+        description: "Fetches weather in Celsius for a given location",
+        schema: {
+          type: "object",
+          properties: {
+            location: {
+              type: "string",
+              description: "The city and state, e.g. San Francisco, CA",
+            },
+            unit: {
+              type: "string",
+              enum: ["celsius", "fahrenheit"],
+            },
+          },
+          required: ["location", "unit"],
+        },
+      },
+      update: {},
+    });
+
+    await prisma.llmSchema.upsert({
+      where: {
+        projectId_name: {
           projectId: project1.id,
           name: "calculator",
-          description: "Performs basic arithmetic calculations",
-          schema: {
-            type: "object",
-            properties: {
-              expression: {
-                type: "string",
-                description:
-                  "The mathematical expression to evaluate, e.g. '2 + 2'",
-              },
-            },
-            required: ["expression"],
-          },
         },
-      ],
+      },
+      create: {
+        projectId: project1.id,
+        name: "calculator",
+        description: "Performs basic arithmetic calculations",
+        schema: {
+          type: "object",
+          properties: {
+            expression: {
+              type: "string",
+              description:
+                "The mathematical expression to evaluate, e.g. '2 + 2'",
+            },
+          },
+          required: ["expression"],
+        },
+      },
+      update: {},
     });
   }
 }
@@ -678,7 +693,6 @@ async function generatePrompts(project: Project) {
             name: prompt.name,
             version: i,
           },
-          id: promptId,
         },
         create: {
           id: promptId,
@@ -715,7 +729,6 @@ async function generatePrompts(project: Project) {
             name: prompt.name,
             version: prompt.version,
           },
-          id: promptId,
         },
         create: {
           id: promptId,
@@ -745,7 +758,6 @@ async function generatePrompts(project: Project) {
           name: version.name,
           version: version.version,
         },
-        id: id,
       },
       create: {
         id: id,
@@ -790,12 +802,19 @@ async function generateConfigsForProject(projects: Project[]) {
 async function createTraceSessions(project1: Project, project2: Project) {
   for (const project of [project1, project2]) {
     for (let i = 0; i < 100; i++) {
-      await prisma.traceSession.create({
-        data: {
+      await prisma.traceSession.upsert({
+        where: {
+          id_projectId: {
+            id: `session_${project.id}_${i}`,
+            projectId: project.id,
+          },
+        },
+        create: {
           projectId: project.id,
-          id: `session_${i}`,
+          id: `session_${project.id}_${i}`,
           createdAt: new Date(),
         },
+        update: {},
       });
     }
   }
